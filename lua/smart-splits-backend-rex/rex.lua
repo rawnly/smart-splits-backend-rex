@@ -179,12 +179,19 @@ local function resize(entry, ratio)
   }))
 end
 
+local backwards = direction == 'left' or direction == 'up'
+if backwards == (target.side == 'before') then
+  -- Shrinking: keep one cell, or the nested splits below would need a ratio outside 0..1.
+  amount = math.min(amount, cells - 1)
+end
+
 local old = target.node.split.ratio
 local delta = amount * leaf.rect[dim] / (cells * span)
-if direction == 'left' or direction == 'up' then
+if backwards then
   delta = -delta
 end
-local ratio = math.min(0.99, math.max(0.01, old + delta))
+-- A ratio already past a limit must not jump back to it, against `direction`.
+local ratio = math.min(math.max(0.99, old), math.max(math.min(0.01, old), old + delta))
 if ratio == old then
   return { handled = false }
 end
