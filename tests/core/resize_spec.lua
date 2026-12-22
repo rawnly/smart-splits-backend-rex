@@ -162,6 +162,27 @@ describe('resize script', function()
     assert.are.equal(0.99, calls[1].ratio)
   end)
 
+  it('does not move the border backwards when it is already past the limit', function()
+    for _, case in ipairs({ { ratio = 0.995, direction = 'right' }, { ratio = 0.005, direction = 'left' } }) do
+      local edge = split('horizontal', case.ratio, block('A'), block('B'))
+      local result, calls = run_script(edge, { block = 'A', direction = case.direction, amount = '1' })
+      assert.is_false(result.handled)
+      assert.are.same({}, calls)
+    end
+  end)
+
+  it('stops shrinking a nested block at one cell and keeps its sibling size', function()
+    -- (A|B)|C: B is a quarter of the window, 25 cells.
+    local layout = split('horizontal', 0.5, split('horizontal', 0.5, block('A'), block('B')), block('C'))
+    local result, calls = run_script(layout, { block = 'B', direction = 'left', amount = '100' }, {
+      size = { columns = 25, rows = 50 },
+    })
+    assert.is_true(result.handled)
+    assert.are.equal(2, #calls)
+    assert.is_true(math.abs(calls[1].ratio - 0.26) < 1e-9)
+    assert.is_true(math.abs(calls[2].ratio * 0.26 - 0.25) < 1e-9)
+  end)
+
   it('returns false while the window is zoomed', function()
     local result, calls = run_script(A_B, { block = 'A', direction = 'right', amount = '1' }, { zoomed = 'A' })
     assert.is_false(result.handled)
