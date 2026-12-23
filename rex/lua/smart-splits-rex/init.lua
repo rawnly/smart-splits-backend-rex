@@ -9,8 +9,12 @@ local function is_vim(ctx)
   if not ctx.block_id then
     return nil
   end
-  local proc = rex.block.call('com.superlogical.terminal', 'process', { block_id = ctx.block_id })
+  local proc, err = rex.block.call('com.superlogical.terminal', 'process', { block_id = ctx.block_id })
   if not proc then
+    -- Rex answers "conflict" when the block isn't a terminal (plugin blocks, the viewer), so it can't be Vim.
+    if tostring(err):find('code=conflict', 1, true) then
+      return false
+    end
     return nil
   end
   local fg = proc.foreground
