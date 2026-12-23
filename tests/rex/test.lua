@@ -1,9 +1,9 @@
 -- Run with luajit tests/rex/test.lua from the repository root.
-local bindings, actions, calls, foreground, process_available, focus_error
+local bindings, actions, calls, foreground, process_available, process_error, focus_error
 
 local function reset()
   bindings, actions, calls = {}, {}, {}
-  foreground, process_available, focus_error = nil, true, nil
+  foreground, process_available, process_error, focus_error = nil, true, nil, nil
   rex = {
     bind = function(key)
       bindings[#bindings + 1] = key
@@ -14,7 +14,7 @@ local function reset()
     block = {
       call = function()
         if not process_available then
-          return nil
+          return nil, process_error
         end
         return { foreground = foreground }
       end,
@@ -61,6 +61,16 @@ process_available = false
 assert(not pcall(focus, ctx, { direction = 'left', key = 'ctrl+h' }))
 assert(not pcall(resize, ctx, { direction = 'left', key = 'alt+h' }))
 assert(not pcall(focus, {}, { direction = 'left', key = 'ctrl+h' }))
+
+-- Plugin blocks are not terminals: move and resize without forwarding the key.
+reset()
+plugin.setup()
+process_available = false
+process_error = 'process is for com.superlogical.terminal blocks (status=409 code=conflict)'
+actions.smart_splits_focus.run(ctx, { direction = 'left', key = 'ctrl+h' })
+assert(#calls == 1 and calls[1].name == 'focus')
+actions.smart_splits_resize.run(ctx, { direction = 'left', key = 'alt+h' })
+assert(#calls == 2 and calls[2].name == 'pane.resize')
 
 reset()
 plugin.setup({ resize_amount = 7 })
