@@ -1,9 +1,9 @@
 -- Run with luajit tests/rex/test.lua from the repository root.
-local bindings, actions, calls, foreground, process_available, process_error, focus_error
+local bindings, actions, calls, foreground, process_available, creator_name, focus_error
 
 local function reset()
   bindings, actions, calls = {}, {}, {}
-  foreground, process_available, process_error, focus_error = nil, true, nil, nil
+  foreground, process_available, creator_name, focus_error = nil, true, 'com.superlogical.terminal', nil
   rex = {
     bind = function(key)
       bindings[#bindings + 1] = key
@@ -14,12 +14,15 @@ local function reset()
     block = {
       call = function()
         if not process_available then
-          return nil, process_error
+          return nil
         end
         return { foreground = foreground }
       end,
     },
     session = {
+      list_blocks = function()
+        return { blocks = { { block_id = 'block:1', creator_name = creator_name } } }
+      end,
       focus_direction = function(args)
         calls[#calls + 1] = { name = 'focus', args = args }
         return nil, focus_error
@@ -66,7 +69,7 @@ assert(not pcall(focus, {}, { direction = 'left', key = 'ctrl+h' }))
 reset()
 plugin.setup()
 process_available = false
-process_error = 'process is for com.superlogical.terminal blocks (status=409 code=conflict)'
+creator_name = 'rawnly.rex-tree'
 actions.smart_splits_focus.run(ctx, { direction = 'left', key = 'ctrl+h' })
 assert(#calls == 1 and calls[1].name == 'focus')
 actions.smart_splits_resize.run(ctx, { direction = 'left', key = 'alt+h' })
