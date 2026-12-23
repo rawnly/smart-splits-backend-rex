@@ -5,14 +5,26 @@
 
 local M = { version = '0.1.0', author = 'rawnly' }
 
+local TERMINAL = 'com.superlogical.terminal'
+
+-- Plugin blocks and the viewer have no process to look up.
+local function is_other_block(block_id)
+  local list = rex.session.list_blocks({})
+  for _, block in ipairs(list and list.blocks or {}) do
+    if block.block_id == block_id then
+      return block.creator_name ~= TERMINAL
+    end
+  end
+  return false
+end
+
 local function is_vim(ctx)
   if not ctx.block_id then
     return nil
   end
-  local proc, err = rex.block.call('com.superlogical.terminal', 'process', { block_id = ctx.block_id })
+  local proc = rex.block.call(TERMINAL, 'process', { block_id = ctx.block_id })
   if not proc then
-    -- Rex answers "conflict" when the block isn't a terminal (plugin blocks, the viewer), so it can't be Vim.
-    if tostring(err):find('code=conflict', 1, true) then
+    if is_other_block(ctx.block_id) then
       return false
     end
     return nil
